@@ -91,6 +91,15 @@ def compare(s_early, s_wait_range, avg_mw, years_to_ia) -> pd.DataFrame:
     return g
 
 
+def breakeven_median(raw: pd.DataFrame) -> float:
+    """The median break-even early hit rate across the sourced assumptions (main() prints it)."""
+    recent = post_ia_build_rates(raw).loc[2015:2020]
+    s_wait_range = (recent["mw_share"].min(), float(np.average(recent["mw_share"], weights=recent["mw"])),
+                    recent["mw_share"].max())
+    avg_mw = float(data.built_within(raw, config.HORIZON)["mw_total"].median())
+    return float(sweep_breakeven(s_wait_range, avg_mw, years_entry_to_ia(raw))["breakeven"].median())
+
+
 def main():
     raw = data.load_raw_queue()
     rates = post_ia_build_rates(raw)
@@ -106,6 +115,10 @@ def main():
     print(f"Post-IA {config.HORIZON}-year build rate (MW-weighted), IA signed 2015-2020: "
           f"low {s_wait_range[0]:.0%}, pooled {s_wait_range[1]:.0%}, high {s_wait_range[2]:.0%} "
           f"(n={int(recent['n'].sum()):,} projects with a recorded IA date)")
+    allq = raw[raw["q_year"].between(2000, 2020)]
+    m = allq["mw_total"].fillna(0)
+    print(f"All requests entering 2000-2020 (every region and technology): "
+          f"{(m * allq['q_status'].eq('operational')).sum() / m.sum():.1%} of capacity operating by end-2025")
     print(f"Median years from entry to IA: {t:.1f} | median project size: {avg_mw:.0f} MW")
     print(f"Backing every entry blind, 2015-2020 cohorts: {base_mw:.1%} of MW built within "
           f"{config.HORIZON} years of entry")

@@ -1,5 +1,7 @@
 # Queue Risk AI: detailed notes
 
+> **Dec 7 update:** after a TA review, the headline validation numbers respect the 5-year gap (LASSO 2015–18 AUC 0.633, not 0.686; top-20% lift 1.64×, not 2×), and the opposition gain is reconciled (about zero on validation). Where this page quotes the older numbers, see [model_log.md](model_log.md) (Dec 7) and [deck_revisions.md](deck_revisions.md).
+>
 > The one-page README is at the [repo root](../README.md). This page keeps the full detail: every decision, caveat and number, with links to the code.
 
 **Which clean-energy projects in the US interconnection queue will actually get built?**

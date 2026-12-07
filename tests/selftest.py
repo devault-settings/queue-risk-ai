@@ -96,6 +96,17 @@ def test_split():
     folds = rolling_folds(years[train])
     ok = all(years[train].iloc[f].max() < years[train].iloc[v].min() for f, v in folds)
     check("each rolling fold validates on a year after everything it fits on", ok and len(folds) > 0)
+    gapped = rolling_folds(years[train], gap=config.HORIZON)
+    ok = all(years[train].iloc[v].min() - years[train].iloc[f].max() >= config.HORIZON for f, v in gapped)
+    check("with gap=HORIZON, every fold leaves the test's 5-year gap (labels known at decision time)",
+          ok and len(gapped) > 0)
+    check("the test itself leaves that gap (train 2005-2014, test 2019-2020)",
+          years[test].min() - years[train].max() >= config.HORIZON)
+    from queue_risk.calibrate import shift_to_rate
+    p = np.array([0.02, 0.05, 0.1, 0.3, 0.6])
+    q = shift_to_rate(p, 0.05)
+    check("recalibration hits the target mean and keeps the ranking",
+          np.isclose(q.mean(), 0.05, atol=1e-6) and (np.argsort(q) == np.argsort(p)).all())
 
 
 def test_benchmarks():

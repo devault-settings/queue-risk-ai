@@ -1,5 +1,7 @@
 # Two-minute video script, and fact-check notes for the deck
 
+*Updated Dec 7 after the TA review (`docs/deck_revisions.md`): the results and money lines now use the 5-year-gap validation. **The recorded video still uses the Nov 24 lines** ("about twice as often", "69 pairs", "cleared that in 2015 and 2016"); re-record those two rows if possible.*
+
 *Draft, Nov 24. The script follows Sara's deck ("Queue Risk AI", 10 slides, Google Slides) and is addressed to an infrastructure fund. Test numbers come from the one-time run of Nov 24 (`reports/final_run_log.md`). Every number is traced in the notes below.*
 
 ## Video script (~290 words, about 2 minutes at a steady pace)
@@ -8,15 +10,15 @@
 |---|---|---|
 | 0:00–0:15 | Title slide | Infrastructure funds want into clean energy early. But of all the capacity that joined US grid queues from 2000 to 2020, only 13% was running by the end of 2025. |
 | 0:15–0:35 | Slides 2–3 | So funds wait for the interconnection agreement, about two and a half years in, and then pay 7 to 20 cents a watt for the rights. On day one, the same rights cost 2 to 5 cents. Backing early is cheaper, *if* you can pick the projects that will actually get built. |
-| 0:35–0:55 | Slide 4 | Our model scores every new project the day it joins the queue, using only public data: its size and technology, and how earlier projects fared in the same county and at the same grid connection point. We trained it on 2005–2014 projects and tested it on 2015–2018 projects it had never seen. |
-| 0:55–1:20 | Demo page: list → Run the model → Show what happened | Here are 50 projects from 2015 to 2018, in the order they entered. We run the model, then reveal what happened. Across all 3,490 projects, the model's top fifth got built **about twice as often** as average: 17.6% against 8.8%. Against the industry's rule of thumb, it picks the built project in 69 pairs out of 100, versus 59. On the 2019–2020 projects we held back for a final test, the edge narrowed: its top fifth was built 1.65 times as often as average, as speculative requests flooded the queue. |
-| 1:20–1:40 | Slides 8–9 | Ranked by expected megawatts, the model's top picks waste far less development money per megawatt built. Early backing beats waiting when about 28% of picks get built. The model cleared that in 2015 and 2016, but not in 2017 and 2018, when speculative requests flooded the queue. |
+| 0:35–0:55 | Slide 4 | Our model scores every new project the day it joins the queue, using only public data: its size and technology, and how earlier projects fared in the same county and at the same grid connection point. We checked it on 2015–2018 projects, each year scored by a model that only knew outcomes from at least five years earlier, and then tested it once on 2019–2020. |
+| 0:55–1:20 | Demo page: list → Run the model → Show what happened | Here are 50 projects from 2015 to 2018, in the order they entered. We run the model, then reveal what happened. Across all 3,484 projects, the model's top fifth got built **about 1.6 times as often** as average: 14.5% against 8.8%. Against the industry's rule of thumb, it picks the built project in 63 pairs out of 100, versus 57. On the 2019–2020 projects we held back for a final test, it held up: its top fifth was built 1.65 times as often as average, and more complex models fell apart. |
+| 1:20–1:40 | Slides 8–9 | Ranking by expected megawatts does most of the work: even the rule of thumb cuts wasted development money per megawatt built by about 70%, and the model trims another third. But early backing only beats waiting when about 28% of picks get built, and the model's top picks cleared that only in 2015, before speculative requests flooded the queue. |
 | 1:40–1:55 | Slide 7 | We also read local-opposition reports with an AI model. It's a useful warning sign to check in due diligence, but not a reason to drop a project. |
-| 1:55–2:10 | Slide 10 | Our recommendation: score every new entrant, send the top fifth to due diligence, back early only when the picks clear the bar, and retrain every year. |
+| 1:55–2:10 | Slide 10 | Our recommendation: score every new entrant and send the top fifth to due diligence. For now, wait for the interconnection agreement before backing; revisit early backing if the recalibrated forecasts clear the bar. Retrain every year. |
 
 **Delivery notes:**
-- Say "about twice as often," not "three times." Don't call AUC "accuracy." The "69 out of 100 pairs" wording is the AUC, said plainly.
-- The demo's 50-project sample is luckier than typical (it says so on the page). Quote the full-cohort 2×, not the sample.
+- Say "about 1.6 times as often" (both validation and test). Don't call AUC "accuracy." The "69 out of 100 pairs" wording is the AUC, said plainly.
+- The demo's 50-project sample is luckier than typical (it says so on the page). Quote the full-cohort 1.6×, not the sample.
 - Fill [TEST] only from `reports/final_run_log.md`. If the test result is weaker, say so; the script holds either way.
 
 ## Fact-check notes for Sara's deck (against the repo, Nov 24)

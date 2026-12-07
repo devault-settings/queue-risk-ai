@@ -1,57 +1,54 @@
 # Queue Risk AI
 
-**Which new clean-energy projects in the US interconnection queue will actually get built?**
+**Which new clean-energy projects in the US interconnection queue will get built?**
 15.071 The AI Edge (MIT Sloan, Fall 2026), Project 1 · Audrey DeVault, Paul Bustarret, Charles Loriot, Sara Alafifi
 
-
 ## Problem and decision
-Only about 13% of capacity entering US interconnection queues gets built. On the day a solar, wind or storage project enters the queue, we estimate **P(operating within 5 years)**. An investor uses it to rank which early-stage projects to back. A developer uses the same model to screen where similar projects have done well.
+About 13% of the capacity that entered US queues in 2000–2020 was operating by end-2025. On the day a solar, wind or storage project enters the queue, we estimate **P(operating within 5 years)**, so an infrastructure fund can rank projects for early backing or due diligence.
 
 ## Data
-- **Berkeley Lab *Queued Up*** (project-level, through end-2025). Scope: six operators that record completion dates (CAISO, ERCOT, MISO, NYISO, PJM, SPP).
-- **Label:** built within 5 years of entry. Every project gets a label once its window closes, so recent cohorts are not censored.
-- **Split:** train 2005–2014 (4,020 projects); out-of-time validation 2015–2018 (3,484); test 2019–2020 (3,181). Projects with 0 MW or paired with fossil units are excluded (team decision). The gap equals the horizon, so the test replays a real decision.
-- **Text:** 572 contested-project paragraphs from the Sabin Center's opposition reports (2022–2026 editions), matched to counties and dated from the text.
+- **Berkeley Lab *Queued Up*** (through end-2025), six operators that record completion dates (CAISO, ERCOT, MISO, NYISO, PJM, SPP).
+- **Label:** built within 5 years of entry; every label is fully observed.
+- **Split:** train 2005–14 (4,020 projects), validation 2015–18 (3,484), one-time test 2019–20 (3,181). 0 MW and fossil-paired projects excluded.
+- **Text:** 572 paragraphs on contested projects from the Sabin Center's opposition reports (515 with a clear outcome).
 
 ## Approach
-1. **Features known at entry:** technology, size, region and state, plus track records *as of the entry date* for the county, the region × technology and the point of interconnection (POI). Voltage and line-vs-substation are parsed from the POI name.
-2. **Benchmark ladder:** flat rate → historical rate → logistic → LASSO → CART → random forest → gradient boosting → TabPFN. Tuned on rolling yearly folds, then scored out of time.
-3. **Text, two stages:** fine-tuned DistilBERT reads each paragraph (did the contested project proceed?); a county's earlier opposition becomes a score; late fusion with the tabular log-odds.
-4. **Decision layer:** back the top K; cost per built MW vs. waiting for the interconnection agreement, swept across sourced cost ranges.
+1. **Entry-time features:** technology, size, region, state; county, region × technology and grid-connection-point track records as of entry.
+2. **Benchmark ladder:** rule of thumb (historical rate) → logistic → LASSO → CART → random forest → gradient boosting → TabPFN.
+3. **Text:** fine-tuned DistilBERT reads each paragraph; earlier opposition in a county becomes a flag, tested as a second stage.
+4. **Decision layer:** back the top 25 a year by chance × MW; waste per MW built; break-even against waiting for the agreement.
 
-## Results
-| Model | Rolling CV AUC | Out-of-time AUC (2015–18) |
-|---|---|---|
-| Historical rate (region × technology) | 0.620 | 0.593 |
-| **LASSO** (headline: transfers best) | 0.631 | **0.686** |
-| Gradient boosting | 0.663 | 0.633 |
-| TabPFN (pre-trained transformer, Colab GPU)* | 0.677 | 0.646 |
-| **Test 2019–2020 (one-time, frozen):** LASSO **0.613** [0.561, 0.666]; historical rate 0.587; gradient boosting 0.530; random forest 0.454 | | |
+## Results (AUC)
+| Model | Rolling CV 2010–14 | 2015–18, as first reported | 2015–18, with 5-year gap | **Test 2019–20 (one-time)** |
+|---|---|---|---|---|
+| Rule of thumb (historical rate) | 0.619 | 0.594 | 0.567 | 0.587 |
+| **LASSO** (headline) | 0.629 | 0.686 | **0.633** | **0.613** [0.561, 0.666] |
+| Gradient boosting | 0.673 | 0.642 | 0.591 | 0.530 |
+| Random forest | 0.620 | 0.589 | 0.579 | 0.454 |
 
-\*TabPFN comes from a Colab run, whose library versions shift the other models slightly (LASSO 0.635 / 0.682, gradient boosting 0.666 / 0.651 there).
+**About the 5-year gap:** the first-reported validation trained on outcomes a fund couldn't have known yet. The gap column trains only on cohorts at least 5 years older, as the test does. We quote the gap column.
 
-- **Ranking value:** LASSO's top 20% were built **about 2×** as often as average on 2015–18 (17.6% vs. 8.8%), and **1.65×** on the 2019–20 test (6.1% vs. 3.7%). Its edge over the rule of thumb on the test is small (0.613 vs. 0.587), and the flexible models collapse under drift.
-- **Text reader:** fine-tuned DistilBERT, AUC **0.962** [0.92, 0.99] on 100 human-labeled paragraphs (TF-IDF 0.840, keyword rules 0.754).
-- **Opposition:** on the test, adding the opposition flag lifted AUC from 0.613 to 0.623 (+0.010 [+0.001, +0.018]). In validation, projects in a county with earlier contested projects have **about 0.63× the odds** of being built (5.2% vs. 9.2%, 2015–18). But the ranking gain on top of the tabular model is near zero (+0.001 pooled AUC; Paul's fusion reports +0.011 within-year; *to reconcile*), and automatic downgrades lower the top-25 shortlists (20 → 16 built). So opposition is a **due-diligence flag**, not a model input.
-- **Back early vs. wait for the agreement:** the break-even hit rate is 18–43% (median 28%) across the sourced assumptions. Today's 2× lift makes early backing *competitive under some assumptions*, not reliably profitable.
+- **Ranking:** LASSO's top 20% were built 1.64× as often as average on 2015–18 and 1.65× on the test. Flexible models collapsed under drift.
+- **Money:** ranking by expected MW does most of the work. Against random picks, the rule of thumb cuts waste per MW built by 72%, and the model by 82%, which is 35% less than the rule of thumb.
+- **Back early vs. wait:** the top 25 cleared the 28% break-even only in 2015. Probabilities don't transfer (2.3× too high on the test), and recalibrated forecasts never cleared it. **Recommendation: wait for the agreement and use the model to prioritize diligence.**
+- **Text:** the reader scored AUC 0.962 (80 of 90 right) on human-labeled paragraphs. Counties with earlier fights built 5.2% vs. 9.2%. Opposition added nothing on validation and +0.010 [+0.001, +0.018] on the test, so it stays a diligence flag.
 
 ## Reproduce
 ```bash
 pip install -r requirements.txt && pip install -e .
-python tests/selftest.py               # leakage, splits, labels, metrics, data checkpoints
-python -m queue_risk.pipeline          # ladder: rolling CV + out-of-time for each selected model
-python -m queue_risk.sabin             # download + parse Sabin reports (needs pdftotext)
-python -m queue_risk.stack             # opposition as a second stage
-python demo/export_data.py && python demo/serve.py   # demo page
+python tests/selftest.py               # leakage, splits, labels, gap, data checkpoints
+python -m queue_risk.strategy          # slide 2: 13%, 2.6 years, 5.9%; slide 6: 28% break-even
+python -m queue_risk.pipeline          # model ladder, as first reported
+python -m queue_risk.gapcheck          # slides 5-6: 5-year-gap validation -> reports/gap_check.md
+jupyter nbconvert --execute --inplace notebooks/04_sara_slide_figures.ipynb  # slides 3, 6 charts
+python -m queue_risk.stack             # slide 4: opposition, validation
+python -m queue_risk.calibrate         # slide 7: recalibrated back-early rule
 ```
-GPU (Colab): `notebooks/tabpfn_colab.ipynb` (TabPFN); `notebooks/02_paul_text_models.ipynb` (DistilBERT). The Sabin reports (public), their parse, and the paragraph labels are committed under `data/`, so no step needs a rebuild.
+**Already run, do not repeat:** `pipeline --final`, `stack --final`, `timeline --final` (Nov 24, signed off; [reports/final_run_log.md](reports/final_run_log.md)). Post hoc: [reports/posthoc_log.md](reports/posthoc_log.md). Text model (GPU): `notebooks/02_paul_text_models.ipynb`.
 
 ## Limitations
-- **Leakage handled:** blank fields are recorded after the outcome in this snapshot, so the model never sees whether a field was blank. Proposed dates, study results and agreement status are never features.
-- **Drift:** build rates fell from 20% (2014 entries) to 3% (2020). Rankings transfer; probabilities need recalibrating.
-- **Labels:** 472 of 572 paragraph labels were LLM-drafted under written guidelines; humans labeled the 100 used for testing.
-- **Not causal:** the model ranks the odds of being built; it doesn't say backing or siting a project changes them.
+- **Not causal:** the model ranks odds; it doesn't say why projects succeed.
+- **Drift:** build rates fell from 20% (2014 entries) to 3% (2020). Rankings transfer; probabilities don't.
+- **Labels:** 472 of 572 paragraph labels were LLM-drafted; people labeled the 100 used for testing.
 
-Repo map: `src/queue_risk/` (pipeline) · `tests/` · `notebooks/` · `demo/` · `docs/` (detailed README, data quality, assumptions, model log, handoff, final-run checklist)
-
-Full detail, every caveat and the validation history: [docs/README_detailed.md](docs/README_detailed.md).
+Details, caveats and history: [docs/README_detailed.md](docs/README_detailed.md) · [docs/model_log.md](docs/model_log.md)

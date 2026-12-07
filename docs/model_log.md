@@ -8,6 +8,31 @@ All results are on the **5-year outcome** with **validation data only**, using t
 
 
 
+
+## Dec 7: TA review: validation with the 5-year gap, recalibration, opposition reconciled
+
+Full list of changes and the slide text: [deck_revisions.md](deck_revisions.md). Nothing here re-selects a model or re-runs `--final`.
+
+**Validation now respects the 5-year gap** ([gap_check.md](../reports/gap_check.md), `python -m queue_risk.gapcheck`). The checks above fit on outcomes a fund couldn't have known yet: rolling CV fit on every year before t, and 2015–2018 was scored by one model fit on 2005–2014 (a 2014 entry's label is known only in 2019). The gap version scores each year t with a model fit on cohorts ≤ t − 5, at the frozen settings, as the test does.
+
+| Model | Rolling CV, as reported | Rolling CV, gap | 2015–18, as reported | 2015–18, gap [95% CI] | Test 2019–20 |
+|---|---|---|---|---|---|
+| Rule of thumb (historical rate) | 0.619 | 0.604 | 0.594 | 0.567 [0.531, 0.603] | 0.587 |
+| **LASSO** | 0.629 | 0.585 | 0.686 | **0.633** [0.604, 0.664] | **0.613** |
+| Gradient boosting | 0.673 | 0.569 | 0.642 | 0.591 [0.557, 0.626] | 0.530 |
+| Random forest | 0.620 | 0.606 | 0.589 | 0.579 [0.543, 0.611] | 0.454 |
+
+- "As reported" is recomputed on the current data at the frozen settings, so it differs slightly from the Nov 15 pipeline numbers above (odd rows now excluded; one setting for every fold).
+- **The gap matters.** The LASSO drops from 0.686 to 0.633, and its top-20% lift from 2.0× to 1.64×. The gap number agrees with the test (0.613, 1.65×), which the first-reported 0.686 didn't. The LASSO still leads, and the rule of thumb drops too.
+- **Money (notebook 04's method):** waste per MW built, top 25 a year by chance × MW: random $343k, rule of thumb $96k (−72%), LASSO $62k (−82%; −35% vs. the rule). The top 25's MW built: 30 / 13 / 9 / 4% (2015–18), against 20 / 10 / 8 / 4% for each whole cohort. Only 2015 clears the 28% break-even.
+
+**Recalibration** (`python -m queue_risk.calibrate`; the 2019–20 part is post hoc, logged in [posthoc_log.md](../reports/posthoc_log.md)). One constant added to the log-odds so the mean prediction equals a rate known at entry. Two targets:
+- **Latest closed cohort (t − 5):** fails under drift; it targets 21% and 19% for 2017–18, and 20% for 2019.
+- **Early signal:** the 2-year rate of cohort t − 2 × the 5y/2y ratio. It tracks the actual rates (15.6 / 15.2 / 8.7 / 5.4% vs. actual 14.5 / 10.3 / 7.7 / 5.7%; 2019–20: 2.0 / 3.3% vs. 4.6 / 3.0%). It was designed after seeing the rates, so treat it as exploratory.
+- Neither target ever forecasts the top 25 above the 28% break-even, so the rule says "wait" in every year: right in 5 of 6 (2015 actually cleared it at 30%).
+
+**Opposition, reconciled** (notebook 03, rerun Dec 7 on the current code). With the current first-stage LASSO, the flag adds +0.003 within-year and +0.001 pooled; late fusion adds +0.004 / +0.003. Every CI includes zero, and the top-25 shortlists hold 23 built projects with or without the text. The earlier +0.011 and "20 → 16" came from a weaker first-stage fit in the notebook's old outputs, not from the metric; pooled vs. within-year accounts for only about 0.002. On the one-time test, the flag added +0.010 [+0.001, +0.018]. Opposition stays a diligence flag, to re-test as an input when the model is retrained.
+
 ## Nov 24 (night): post-hoc TabPFN test, and a scikit-learn trap on Colab
 
 **Post-hoc, not part of the sign-off** ([run](../notebooks/tabpfn_posthoc_test_ran.ipynb), [log](../reports/posthoc_log.md)). TabPFN at its frozen settings, fit on 2005–2014 and scored on the 2019–2020 test:
